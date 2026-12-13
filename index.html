@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><meta charset=utf-8><link rel="icon" href="assets/script.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Progressive Field • Joseph Holcknecht</title>
+<style>
+:root{color-scheme:dark;--navy:#061b36;--chalk:#f7f4ed;--line:#fff3}
+*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--chalk);font:14px system-ui, sans-serif;overflow:hidden}canvas,#cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}#cover{z-index:1;filter:brightness(.68)}
+header,footer,#loading{position:fixed;z-index:2;display:flex;align-items:center;gap:12px}
+header,footer{left:0;right:0;padding:18px clamp(16px,3vw,50px);pointer-events:none}header{top:0;background:linear-gradient(#001328df,transparent);padding-bottom:68px}
+footer{bottom:0;background:linear-gradient(transparent,#02172aea 55%,#031833);padding-top:84px;padding-bottom:max(22px,env(safe-area-inset-bottom));align-items:end}
+header img{width:105px;filter:drop-shadow(0 1px 0 white);margin-right:6px}
+b{font-weight:750;letter-spacing:-.02em}small{display:block;letter-spacing:2px;text-transform:uppercase;font-size:10px;font-weight:680;color:#dce3ef}
+#title{font-size:21px;border-left:1px solid #ffffff66;padding-left:16px}
+.spacer{flex:1}
+button,select,input{pointer-events:auto;cursor:pointer;font:inherit}button,select{min-height:42px;border:1px solid var(--line);border-radius:7px;background:#041b36e6;color:inherit;font-weight:650;padding:9px 15px}
+button:hover,select:hover{background:#183860}button:focus-visible,select:focus-visible{outline:3px solid #ffe488}
+#name{font-size:clamp(25px,3.1vw,48px);font-weight:790;letter-spacing:-.045em;line-height:1.18;text-shadow:0 2px 10px #001a37}
+#play{background:#c51232;min-width:130px}#play:hover{background:#e1193f}
+#loading{inset:0;justify-content:center;flex-direction:column;font-weight:650;font-size:18px}
+#loading img{width:240px;filter:drop-shadow(0 1px 1px white)}
+[hidden]{display:none!important}
+#scrub{accent-color:#e41942;position:absolute;bottom:7px;left:3%;width:94%;height:4px}
+#tips{font-size:12px;color:#f2f4f9;margin-top:5px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:780px){header{gap:6px;padding-top:16px}header img{width:72px}#title{padding-left:9px;font-size:16px}#title small{display:none}footer{flex-wrap:wrap;gap:10px}footer>.spacer{display:none}footer>div:first-child{width:100%}button,select{font-size:12px;padding:6px 10px;min-height:40px}#play{min-width:94px}#tips{font-size:11px}select{min-width:80px;max-width:38vw;flex:1}.tools{flex:1;flex-wrap:nowrap}#scrub{bottom:13px}footer{padding-bottom:32px}#sponsor{display:none}header img{width:63px;margin-right:0}#title{font-size:13px;max-width:88px}header button{padding:5px 7px;font-size:11px}@media(max-width:390px){header img{width:58px}#title{display:none}}}
+</style>
+<img id=cover src="assets/poster.jpg" alt="View over home plate">
+<div id=loading><img src="assets/script.png" alt="Guardians"><span id=message>Opening Progressive Field…</span></div>
+<header hidden><img src="assets/script.png" alt="Guardians"><div id=title><b>Progressive Field</b><small>Cleveland, Ohio</small></div><div class=spacer></div><button id=sponsor aria-pressed=true>LANStats ✓</button><button id=crowd aria-pressed=false>Add fans</button><button id=sky>Sunset</button><button id=reset>Reset</button></header>
+<footer hidden><div><small id=number></small><div id=name></div><div id=tips>Drag to orbit · Scroll or pinch to zoom</div></div><div class=spacer></div><div class=tools><button id=prev aria-label="Previous camera">‹</button><select id=picks aria-label="Camera"></select><button id=next aria-label="Next camera">›</button><button id=play>▶ Play pitch</button></div><input id=scrub type=range min=0 max=5.8 value=0 step=.001 aria-label="Animation time"></footer>
+<script type="importmap">{"imports":{"three":"./vendor/three.js"}}</script>
+<script type=module>
+const $=id=>document.getElementById(id)
+try{
+const T=await import('./vendor/three.js'),{mergeGeometries}=await import('./vendor/BufferGeometryUtils.js'),{OrbitControls}=await import('./vendor/OrbitControls.js'),{GLTFLoader}=await import('./vendor/GLTFLoader.js')
+async function loadModel(){
+ const parts=["assets/park-00.bin", "assets/park-01.bin", "assets/park-02.bin", "assets/park-03.bin", "assets/park-04.bin", "assets/park-05.bin", "assets/park-06.bin", "assets/park-07.bin", "assets/park-08.bin", "assets/park-09.bin", "assets/park-10.bin", "assets/park-11.bin", "assets/park-12.bin"]
+ let completed=0
+ const blocks=await Promise.all(parts.map(async path=>{
+ const resp=await fetch(path)
+ if(!resp.ok)throw new Error('Could not load '+path)
+ const buf=await resp.arrayBuffer()
+ $('message').textContent='Opening Progressive Field… '+Math.round(100*++completed/parts.length)+'%'
+ return buf
+ }))
+ const stream=new Blob(blocks).stream().pipeThrough(new DecompressionStream('gzip'))
+ const bytes=await new Response(stream).arrayBuffer()
+ return new GLTFLoader().parseAsync(bytes,'')
+}
+const list=[["Home", [-9, -146, 123], [0, 168, 24], 17.1], ["Left", [55, 16, 35], [-174, 318, 76], 33], ["Center", [0, 94, 46], [19, 410, 25], 38], ["Right", [-73, 34, 42], [219, 283, 63], 32], ["First", [-112, 138, 58], [150, 87, 52], 22], ["Third", [105, 125, 54], [-163, 110, 55], 22], ["Backstop", [0, 220, 59], [0, -69, 54], 24], ["Heritage", [0, 390, 86], [34, 459, 17], 22], ["Overhead", [0, 141, 1650], [0, 141, 0], 1350], ["Plate", [0, -8, 6], [0, 354, 38], 21], ["Gateway", [95, 70, 115], [-430, 340, 77], 28], ["LeftCenter", [22, 185, 37], [-144, 386, 86], 29], ["RightCenter", [-33, 174, 32], [119, 383, 38], 30], ["Broadcast", [5, 330, 42], [0, 0, 4.5], 285], ["Duel", [11, -14, 5.4], [-0.85, 1.5, 3.1], 32], ["Batter", [4.6, 6.9, 4.9], [-2.5, 0.1, 3.7], 35], ["Porch", [6, 98, 24], [-225, 278, 47], 48], ["Scoreboard", [-39, 173, 70], [-145, 399, 113], 30], ["Pitcher", [23, 18, 9], [0, 60.5, 3.4], 114], ["Contact", [4.8, -4, 4.3], [-1.8, 0.15, 4.06], 47], ["Terrace", [34, 133, 59], [-230, 129, 60], 39], ["CenterSeats", [0, 403, 35], [0, 0, 36], 23]], names=['Behind home plate','Left field','Center field','Right field','First base','Third base','Backstop','Heritage Park','Aerial view','At the plate','Rocket Arena','Left center','Right center','Broadcast','Batter and catcher','Cleveland batter','Home Run Porch','Scoreboard','Tampa Bay pitcher','At contact','Terrace District','Center-field seats']
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
+renderer.outputColorSpace=T.SRGBColorSpace
+document.body.append(renderer.domElement)
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.06,2200),orbit=new OrbitControls(cam,renderer.domElement)
+orbit.maxPolarAngle=Math.PI*.505;orbit.minDistance=.55;orbit.maxDistance=550;orbit.enableDamping=false
+const hemi=new T.HemisphereLight(0xe5efff,0xc8b99a,1.47),sun=new T.DirectionalLight(0xfff5e5,2.22)
+sun.position.set(-60,120,45);scene.add(hemi,sun)
+let dusk=false
+const gradient=document.createElement('canvas');gradient.width=8;gradient.height=1024
+let ctx=gradient.getContext('2d'),g=ctx.createLinearGradient(0,0,0,1024);g.addColorStop(0,'#2e72aa');g.addColorStop(.7,'#92c5ec');g.addColorStop(1,'#dfecf7');ctx.fillStyle=g;ctx.fillRect(0,0,8,1024)
+const day=new T.CanvasTexture(gradient);day.colorSpace=T.SRGBColorSpace;scene.background=day
+const night=await new T.TextureLoader().loadAsync('assets/sunset-sky.jpg');night.colorSpace=T.SRGBColorSpace;night.mapping=T.EquirectangularReflectionMapping
+scene.fog=new T.FogExp2(0xe0ebfc,.00057)
+const gltf=await loadModel()
+const field=gltf.scene;scene.add(field);field.updateMatrixWorld(true)
+let ad,ball,groups=new Map
+field.traverse(o=>{
+ if(o.name.includes('LANStats'))ad=o
+ if(o.name.startsWith('Baseball'))ball=o
+ if(!o.isMesh||Array.isArray(o.material))return
+ const m=o.material
+ if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ if(m.name.includes('Artwork')){m.alphaTest=.26;m.transparent=false;m.side=T.DoubleSide;m.emissiveIntensity=.57}
+ if(m.name.startsWith('l •'))m.emissiveIntensity=2
+ let p=o
+ while(p&&p!==field){if(p.name.startsWith('Placement')||p.name.startsWith('Baseball')||p.name.startsWith('LANStats')||p.isBone||p.isSkinnedMesh)return;p=p.parent}
+ const key=m.uuid+Object.keys(o.geometry.attributes).join('')+!!o.geometry.index
+ if(!groups.has(key))groups.set(key,[])
+ groups.get(key).push(o)
+})
+for(let meshes of groups.values()){
+ if(meshes.length<2)continue
+ let geo=mergeGeometries(meshes.map(o=>o.geometry.clone().applyMatrix4(o.matrixWorld)),false)
+ if(!geo)continue
+ const merged=new T.Mesh(geo,meshes[0].material);field.add(merged)
+ for(let o of meshes)o.removeFromParent()
+}
+groups.clear()
+const turf=new T.Group();field.add(turf)
+for(let o of field.children){
+ if(!o.isMesh||!o.material?.name?.match(/^[gGdt] • /))continue
+ let material=o.material, geo=o.geometry, pos=geo.attributes.position
+ let uv=new Float32Array(pos.count*2)
+ for(let j=0;j<pos.count;j++){uv[j*2]=pos.getX(j)*.35;uv[j*2+1]=pos.getZ(j)*.35}
+ geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+ const a=new Uint8Array(128*128*4)
+ for(let k=0;k<a.length;k+=4){const v=196+Math.floor(Math.random()*60);a[k]=a[k+1]=a[k+2]=v;a[k+3]=255}
+ let tex=new T.DataTexture(a,128,128);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;material.map=tex;material.needsUpdate=true
+}
+
+const mixer=new T.AnimationMixer(field)
+for(const a of gltf.animations){let ac=mixer.clipAction(a);ac.setLoop(T.LoopOnce,1);ac.clampWhenFinished=true;ac.play()}
+const seats=await (await fetch('./assets/stands.json')).json()
+let crowd
+function buildCrowd(){
+ crowd=new T.Group()
+ const o=new T.Object3D(), jersey=[0x0d2c52,0xf7f4e9,0xa01624,0xd52933,0x174979,0x6d869c,0xffffff,0x0b2142,0xc0c0c0],skin=[0xe6bba1,0x8d5634,0x53311e,0xe8b086,0xc28558,0xd4a383]
+ for(const [h,w,d,y,fg,palette] of [[.53,.394,.255,.26,.0,jersey],[.235,.184,.202,.62,.02,skin],[.128,.2,.235,.724,.035,jersey],[.147,.32,.34,.065,.164,jersey]]){
+  const geom=new T.SphereGeometry(.5,6,4)
+  const batch=new T.InstancedMesh(geom,new T.MeshLambertMaterial(),seats.length)
+  seats.forEach(([x0,y0,z0],i)=>{
+   let x=x0*.01,y=y0*.01,z=z0*.01,ang=Math.atan2(-x,-z-16),r=.88+(i%17)*.012
+   o.position.set(x+Math.sin(ang)*fg,y0*.01+y*r,z+Math.cos(ang)*fg)
+   o.rotation.set(0,ang,(i%11-5)*.017);o.scale.set(w*r,h*r,d);o.updateMatrix()
+   batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,new T.Color(palette[(i*71+Math.abs(x0+y0))%palette.length]))
+  })
+  crowd.add(batch)
+ }
+ scene.add(crowd)
+}
+$('crowd').onclick=()=>{
+ if(!crowd)buildCrowd();else crowd.visible=!crowd.visible
+ $('crowd').setAttribute('aria-pressed',crowd.visible);$('crowd').textContent=crowd.visible?'Empty seats':'Add fans';dirty=true
+}
+
+let index=0,t=0,playing=false,autocut=false,last=0,dirty=true
+function point(a){return new T.Vector3(a[0],a[2],-a[1]).multiplyScalar(.3048)}
+function resize(){
+ const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2300000/(w*h))));renderer.setSize(w,h)
+ cam.aspect=w/h;const l=list[index][3];cam.fov=Math.min(100,2*Math.atan(18/(l>500?34:l)/Math.max(.69,Math.min(1.6,cam.aspect)))*180/Math.PI);cam.updateProjectionMatrix();dirty=true
+}
+function view(i,user=true){
+ if(user)autocut=false;index=(i+list.length)%list.length;let [n,a,q]=list[index];resize()
+ cam.position.copy(point(a));orbit.target.copy(point(q));if(cam.aspect<.9&&index!==8)cam.position.sub(orbit.target).multiplyScalar([13,14,15,17,18,19].includes(index)?1.3:1.06).add(orbit.target);orbit.update();$('picks').selectedIndex=index;$('number').textContent='VIEW '+String(index+1).padStart(2,'0')+' / '+names.length;$('name').textContent=names[index];dirty=true
+}
+function light(){dusk=!dusk;scene.background=dusk?night:day;sun.color.set(dusk?0xffb16a:0xfff5e5);sun.position.set(-60,dusk?32:120,45);hemi.intensity=dusk?1:1.47;scene.fog.color.set(dusk?0xe49789:0xe0ebfc);$('sky').textContent=dusk?'Daylight':'Sunset';dirty=true}
+names.forEach((n,i)=>$('picks').add(new Option(n,i)))
+$('picks').onchange=()=>view(+$('picks').value);$('next').onclick=()=>view(index+1);$('prev').onclick=()=>view(index-1);$('sky').onclick=light
+$('sponsor').onclick=()=>{if(ad){ad.visible=!ad.visible;$('sponsor').textContent=ad.visible?'LANStats ✓':'LANStats';$('sponsor').setAttribute('aria-pressed',ad.visible);dirty=true}}
+function state(p){playing=p;$('play').textContent=p?'Ⅱ Pause':t>0&&t<5.79?'▶ Resume':'▶ Play pitch';last=performance.now()}
+function seek(u){t=u;mixer.setTime(t);$('scrub').value=t;dirty=true}
+$('play').onclick=()=>{if(!playing&&(t>=5.79||t===0)){seek(0);autocut=true;view(13,false)}state(!playing)}
+$('scrub').oninput=e=>{autocut=false;seek(+e.target.value);state(false)}
+$('reset').onclick=()=>{seek(0);state(false);view(index)}
+orbit.addEventListener('start',()=>autocut=false);orbit.addEventListener('change',()=>dirty=true)
+addEventListener('resize',resize)
+addEventListener('keydown',e=>{if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName))return;if(e.key==='ArrowRight')view(index+1);if(e.key==='ArrowLeft')view(index-1);if(e.code==='Space'){e.preventDefault();$('play').click()}})
+view(0);seek(0)
+function animate(now){
+ if(playing){
+  let u=Math.min(5.8,t+Math.min(.1,Math.max(0,(now-last)/1000)));last=now
+  if(autocut&&u>=1.58&&t<1.58)view(14,false)
+  if(autocut&&u>=2.19&&t<2.19)view(9,false)
+  seek(u)
+  if(autocut&&t>=2.19&&ball){
+   const target=ball.getWorldPosition(new T.Vector3());cam.position.set(-2,2.15,3.6);orbit.target.copy(target);orbit.update()
+   cam.fov=Math.max(24,68-(u-2.19)*14);cam.updateProjectionMatrix()
+  }
+  if(u>=5.8)state(false)
+ }
+ if(dirty){renderer.render(scene,cam);dirty=false}
+ requestAnimationFrame(animate)
+}
+animate(performance.now());$('cover').hidden=true;$('loading').hidden=true
+document.querySelectorAll('header,footer').forEach(x=>x.hidden=false);document.body.dataset.ready='true'
+}catch(err){$('message').textContent='Unable to open 3D. Use a current WebGL 2 browser. '+err.message;console.error(err)}
+</script></html>
