@@ -1,0 +1,11 @@
+# Progressive Field
+
+An interactive 3D study of Cleveland's ballpark by Joseph Holcknecht. Explore 22 camera views, switch between daylight and sunset, add a crowd or replay a pitch from the mound to left field.
+
+## Explore the park
+
+Open `index.html` in a modern desktop browser with WebGL 2. Drag to orbit, scroll or pinch to zoom, and use the view menu or arrow keys to switch cameras. Use the timeline to inspect the swing at contact.
+
+The stadium uses published field dimensions and visual estimates for seating, architecture and the surrounding skyline. This is an independent portfolio project. Team and sponsor marks belong to their respective owners.
+
+Built with Blender and Three.js. The Three.js MIT license is included in the viewer.
