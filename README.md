@@ -4,7 +4,9 @@ An interactive 3D study of Cleveland's ballpark by Joseph Holcknecht. Explore 22
 
 ## Explore the park
 
-Open `index.html` in a modern desktop browser with WebGL 2. Drag to orbit, scroll or pinch to zoom, and use the view menu or arrow keys to switch cameras. Use the timeline to inspect the swing at contact.
+[Open the stadium](https://joeyholcknecht.github.io/progressivefield/) in a modern desktop browser with WebGL 2. Drag to orbit, scroll or pinch to zoom, and use the view menu or arrow keys to switch cameras. Use the timeline to inspect the swing at contact.
+
+To run locally, start `python -m http.server 8000 --bind 127.0.0.1` in the repository folder and visit [localhost](http://127.0.0.1:8000/).
 
 The stadium uses published field dimensions and visual estimates for seating, architecture and the surrounding skyline. This is an independent portfolio project. Team and sponsor marks belong to their respective owners.
 
